@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子价签课程表编辑器</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'SimHei', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+            font-weight: bold;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 480px;
+            overflow-y: auto;
+        }
+        
+        .preview-section {
+            flex: 2;
+            min-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .preview-area {
+            width: 100%;
+            height: 480px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .preview-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 课程表样式 - 更紧凑的布局 */
+        .schedule-header {
+            background-color: #000;
+            color: #fff;
+            padding: 8px 15px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-bottom: 2px solid #e74c3c;
+            height: 40px;
+        }
+        
+        .schedule-body {
+            flex: 1;
+            display: flex;
+            padding: 3px;
+            background-color: #fff;
+            overflow: hidden;
+        }
+        
+        .day-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #ddd;
+        }
+        
+        .day-column:last-child {
+            border-right: none;
+        }
+        
+        .day-header {
+            background-color: #e74c3c;
+            color: white;
+            padding: 4px 2px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            border-bottom: 1px solid #ddd;
+            height: 30px;
+        }
+        
+        .course-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .course-period {
+            display: flex;
+            align-items: center;
+            padding: 3px 2px;
+            border-bottom: 1px solid #f0f0f0;
+            min-height: 35px;
+        }
+        
+        .period-time {
+            width: 50px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            font-size: 12px; /* 时间字体加大 */
+        }
+        
+        .course-name {
+            flex: 1;
+            font-weight: bold;
+            text-align: center;
+            padding: 0 2px;
+            line-height: 1.2;
+            font-size: 12px; /* 默认字体大小 */
+        }
+        
+        .schedule-footer {
+            background-color: #e74c3c;
+            color: #fff;
+            padding: 5px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+            height: 30px;
+        }
+        
+        /* 控制面板样式 */
+        .control-section {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .control-section h3 {
+            margin-bottom: 12px;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border 0.3s;
+            font-family: 'SimHei', 'Microsoft YaHei', sans-serif;
+        }
+        
+        input:focus, select:focus {
+            border-color: #e74c3c;
+            outline: none;
+        }
+        
+        .day-selector {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        
+        .day-btn {
+            flex: 1;
+            padding: 8px 4px;
+            background-color: #ecf0f1;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            transition: background-color 0.3s;
+            font-size: 13px;
+            font-family: 'SimHei', 'Microsoft YaHei', sans-serif;
+        }
+        
+        .day-btn.active {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .course-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .course-input-group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        
+        .course-period-label {
+            width: 50px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        .course-input {
+            flex: 1;
+            font-size: 14px;
+            padding: 6px;
+            font-family: 'SimHei', 'Microsoft YaHei', sans-serif;
+        }
+        
+        .time-input {
+            width: 90px;
+        }
+        
+        button {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            width: 100%;
+            margin-top: 8px;
+            font-weight: bold;
+            font-family: 'SimHei', 'Microsoft YaHei', sans-serif;
+        }
+        
+        button:hover {
+            background-color: #c0392b;
+        }
+        
+        .download-btn {
+            background-color: #000;
+        }
+        
+        .download-btn:hover {
+            background-color: #333;
+        }
+        
+        .note {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .button-group button {
+            flex: 1;
+        }
+        
+        @media (max-width: 1200px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .preview-section {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>电子价签课程表编辑器</h1>
+            <p class="subtitle">专为黑白红三色墨水屏电子价签设计的紧凑课程表</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="controls">
+                <div class="control-section">
+                    <h3>📅 课程表设置</h3>
+                    <div class="form-group">
+                        <label for="scheduleTitle">课程表标题</label>
+                        <input type="text" id="scheduleTitle" value="课程表" placeholder="请输入课程表标题">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="footerText">底部信息</label>
+                        <input type="text" id="footerText" placeholder="底部信息" value="好好学习">
+                    </div>
+                </div>
+                
+                <div class="control-section">
+                    <h3>📝 课程编辑</h3>
+                    <div class="form-group">
+                        <label>选择星期</label>
+                        <div class="day-selector">
+                            <div class="day-btn active" data-day="monday">周一</div>
+                            <div class="day-btn" data-day="tuesday">周二</div>
+                            <div class="day-btn" data-day="wednesday">周三</div>
+                            <div class="day-btn" data-day="thursday">周四</div>
+                            <div class="day-btn" data-day="friday">周五</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>课程安排 (全天9节课)</label>
+                        <div class="course-inputs" id="courseInputs">
+                            <!-- 课程输入区域将由JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-section">
+                    <h3>🎨 样式设置</h3>
+                    <div class="form-group">
+                        <label for="fontSize">课程名称字体大小</label>
+                        <select id="fontSize">
+                            <option value="12">12px</option>
+                            <option value="14" selected>14px</option>
+                            <option value="16">16px</option>
+                            <option value="18">18px</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="timeFontSize">时间字体大小</label>
+                        <select id="timeFontSize">
+                            <option value="10">10px</option>
+                            <option value="12" selected>12px</option>
+                            <option value="14">14px</option>
+                            <option value="16">16px</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button id="previewBtn">
+                        <span>🔄</span> 更新预览
+                    </button>
+                    <button id="downloadBtn" class="download-btn">
+                        <span>💾</span> 生成并下载PNG图片
+                    </button>
+                </div>
+                
+                <p class="note">生成的图片尺寸为800×480像素，专为您的电子价签优化</p>
+            </div>
+            
+            <div class="preview-section">
+                <h2>预览区 (800×480)</h2>
+                <div class="preview-area">
+                    <div class="preview-content" id="previewContent">
+                        <div class="schedule-header" id="previewHeader">课程表</div>
+                        <div class="schedule-body" id="scheduleBody">
+                            <!-- 课程表内容将由JavaScript动态生成 -->
+                        </div>
+                        <div class="schedule-footer" id="previewFooter">
+                            <span id="previewDate">2023年11月15日</span>
+                            <span id="previewFooterText">好好学习</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">实际生成图片为800×480像素，适合您的电子价签显示</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化课程数据 - 全天课程（上午+下午）
+        let courseData = {
+            monday: [
+                { name: "语文", time: "8:00" },
+                { name: "数学", time: "9:00" },
+                { name: "英语", time: "10:00" },
+                { name: "物理", time: "11:00" },
+                { name: "午休", time: "12:00" },
+                { name: "化学", time: "14:00" },
+                { name: "生物", time: "15:00" },
+                { name: "体育", time: "16:00" },
+                { name: "自习", time: "17:00" }
+            ],
+            tuesday: [
+                { name: "数学", time: "8:00" },
+                { name: "英语", time: "9:00" },
+                { name: "历史", time: "10:00" },
+                { name: "地理", time: "11:00" },
+                { name: "午休", time: "12:00" },
+                { name: "体育", time: "14:00" },
+                { name: "美术", time: "15:00" },
+                { name: "音乐", time: "16:00" },
+                { name: "班会", time: "17:00" }
+            ],
+            wednesday: [
+                { name: "英语", time: "8:00" },
+                { name: "物理", time: "9:00" },
+                { name: "化学", time: "10:00" },
+                { name: "生物", time: "11:00" },
+                { name: "午休", time: "12:00" },
+                { name: "美术", time: "14:00" },
+                { name: "信息", time: "15:00" },
+                { name: "政治", time: "16:00" },
+                { name: "自习", time: "17:00" }
+            ],
+            thursday: [
+                { name: "语文", time: "8:00" },
+                { name: "数学", time: "9:00" },
+                { name: "政治", time: "10:00" },
+                { name: "音乐", time: "11:00" },
+                { name: "午休", time: "12:00" },
+                { name: "信息", time: "14:00" },
+                { name: "历史", time: "15:00" },
+                { name: "地理", time: "16:00" },
+                { name: "社团", time: "17:00" }
+            ],
+            friday: [
+                { name: "数学", time: "8:00" },
+                { name: "英语", time: "9:00" },
+                { name: "物理", time: "10:00" },
+                { name: "化学", time: "11:00" },
+                { name: "午休", time: "12:00" },
+                { name: "班会", time: "14:00" },
+                { name: "体育", time: "15:00" },
+                { name: "自习", time: "16:00" },
+                { name: "大扫除", time: "17:00" }
+            ]
+        };
+
+        // 星期名称
+        const dayNames = ['周一', '周二', '周三', '周四', '周五'];
+        const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+
+        // DOM元素
+        const scheduleTitle = document.getElementById('scheduleTitle');
+        const footerText = document.getElementById('footerText');
+        const fontSize = document.getElementById('fontSize');
+        const timeFontSize = document.getElementById('timeFontSize');
+        const previewContent = document.getElementById('previewContent');
+        const previewHeader = document.getElementById('previewHeader');
+        const scheduleBody = document.getElementById('scheduleBody');
+        const previewFooter = document.getElementById('previewFooter');
+        const previewDate = document.getElementById('previewDate');
+        const previewFooterText = document.getElementById('previewFooterText');
+        const previewBtn = document.getElementById('previewBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const courseInputs = document.getElementById('courseInputs');
+        const dayButtons = document.querySelectorAll('.day-btn');
+        
+        let currentDay = 'monday';
+
+        // 更新日期
+        function updateDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            previewDate.textContent = `${year}年${month}月${day}日`;
+        }
+
+        // 初始化课程输入界面
+        function initCourseInputs() {
+            courseInputs.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const courseGroup = document.createElement('div');
+                courseGroup.className = 'course-input-group';
+                
+                const periodLabel = document.createElement('div');
+                periodLabel.className = 'course-period-label';
+                periodLabel.textContent = `第${i+1}节`;
+                
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.className = 'course-input';
+                nameInput.placeholder = '课程名称';
+                nameInput.value = courseData[currentDay][i].name;
+                nameInput.dataset.index = i;
+                nameInput.dataset.field = 'name';
+                
+                const timeInput = document.createElement('input');
+                timeInput.type = 'text';
+                timeInput.className = 'course-input time-input';
+                timeInput.placeholder = '时间';
+                timeInput.value = courseData[currentDay][i].time;
+                timeInput.dataset.index = i;
+                timeInput.dataset.field = 'time';
+                
+                courseGroup.appendChild(periodLabel);
+                courseGroup.appendChild(nameInput);
+                courseGroup.appendChild(timeInput);
+                
+                courseInputs.appendChild(courseGroup);
+                
+                // 添加输入事件监听
+                nameInput.addEventListener('input', updateCourseData);
+                timeInput.addEventListener('input', updateCourseData);
+            }
+        }
+
+        // 更新课程数据
+        function updateCourseData(e) {
+            const index = parseInt(e.target.dataset.index);
+            const field = e.target.dataset.field;
+            const value = e.target.value;
+            
+            courseData[currentDay][index][field] = value;
+            updatePreview();
+        }
+
+        // 更新预览
+        function updatePreview() {
+            // 更新标题和底部信息
+            previewHeader.textContent = scheduleTitle.value || '课程表';
+            previewFooterText.textContent = footerText.value || '好好学习';
+            
+            // 更新字体大小
+            const courseFontSize = parseInt(fontSize.value);
+            const timeSize = parseInt(timeFontSize.value);
+            
+            // 清除现有内容
+            scheduleBody.innerHTML = '';
+            
+            // 创建星期列
+            for (let i = 0; i < 5; i++) {
+                const dayColumn = document.createElement('div');
+                dayColumn.className = 'day-column';
+                
+                // 星期标题（红色背景）
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = dayNames[i];
+                dayColumn.appendChild(dayHeader);
+                
+                // 课程列表
+                const courseList = document.createElement('div');
+                courseList.className = 'course-list';
+                
+                const dayKey = dayKeys[i];
+                const courses = courseData[dayKey];
+                
+                for (let j = 0; j < courses.length; j++) {
+                    const course = courses[j];
+                    const coursePeriod = document.createElement('div');
+                    coursePeriod.className = 'course-period';
+                    
+                    const periodTime = document.createElement('div');
+                    periodTime.className = 'period-time';
+                    periodTime.textContent = course.time;
+                    periodTime.style.fontSize = timeSize + 'px'; // 应用时间字体大小
+                    
+                    const courseName = document.createElement('div');
+                    courseName.className = 'course-name';
+                    courseName.textContent = course.name;
+                    courseName.style.fontSize = courseFontSize + 'px'; // 应用课程字体大小
+                    
+                    coursePeriod.appendChild(periodTime);
+                    coursePeriod.appendChild(courseName);
+                    courseList.appendChild(coursePeriod);
+                }
+                
+                dayColumn.appendChild(courseList);
+                scheduleBody.appendChild(dayColumn);
+            }
+        }
+
+        // 切换星期
+        dayButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                dayButtons.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentDay = this.dataset.day;
+                initCourseInputs();
+                updatePreview();
+            });
+        });
+
+        // 预览按钮事件
+        previewBtn.addEventListener('click', updatePreview);
+        
+        // 输入变化时实时更新预览
+        scheduleTitle.addEventListener('input', updatePreview);
+        footerText.addEventListener('input', updatePreview);
+        fontSize.addEventListener('change', updatePreview);
+        timeFontSize.addEventListener('change', updatePreview);
+        
+        // 下载图片
+        downloadBtn.addEventListener('click', function() {
+            // 创建全尺寸的预览容器
+            const fullSizeContainer = document.createElement('div');
+            fullSizeContainer.style.width = '800px';
+            fullSizeContainer.style.height = '480px';
+            fullSizeContainer.style.position = 'absolute';
+            fullSizeContainer.style.left = '-9999px';
+            fullSizeContainer.style.display = 'flex';
+            fullSizeContainer.style.flexDirection = 'column';
+            
+            // 复制预览内容
+            const contentClone = previewContent.cloneNode(true);
+            fullSizeContainer.appendChild(contentClone);
+            
+            // 调整字体大小
+            const courseFontSize = parseInt(fontSize.value) * 1.5;
+            const timeSize = parseInt(timeFontSize.value) * 1.5;
+            
+            contentClone.querySelectorAll('.course-name').forEach(el => {
+                el.style.fontSize = courseFontSize + 'px';
+            });
+            contentClone.querySelectorAll('.period-time').forEach(el => {
+                el.style.fontSize = timeSize + 'px';
+            });
+            
+            const header = contentClone.querySelector('.schedule-header');
+            header.style.fontSize = '24px';
+            header.style.padding = '10px 20px';
+            
+            const footer = contentClone.querySelector('.schedule-footer');
+            footer.style.fontSize = '16px';
+            footer.style.padding = '8px 20px';
+            
+            document.body.appendChild(fullSizeContainer);
+            
+            // 使用html2canvas生成图片
+            html2canvas(fullSizeContainer, {
+                width: 800,
+                height: 480,
+                scale: 1,
+                useCORS: true,
+                logging: false
+            }).then(canvas => {
+                // 将canvas转换为图片并下载
+                const link = document.createElement('a');
+                link.download = '课程表_' + new Date().toISOString().slice(0,10) + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                // 清理临时元素
+                document.body.removeChild(fullSizeContainer);
+            }).catch(error => {
+                console.error('生成图片时出错:', error);
+                alert('生成图片时出错，请重试');
+                document.body.removeChild(fullSizeContainer);
+            });
+        });
+        
+        // 初始化
+        updateDate();
+        initCourseInputs();
+        updatePreview();
+        
+        // 每天自动更新日期
+        setInterval(updateDate, 60000);
+    </script>
+</body>
+</html>
